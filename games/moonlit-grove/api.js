@@ -4,7 +4,7 @@
   const node=typeof module==='object' && module.exports;
   const G=node?require('./engine.js'):root.Grove;
   const {BETS,STEP,START}=G.config;
-  const game='moonlit_grove';
+  const game='taketori';
   // [minimum %, maximum %, step %, probability in ten-thousandths]
   const bands=[
     [0,0,1,100], [20,60,4,5415], [65,95,5,1900], [100,150,5,1470],
@@ -61,7 +61,7 @@
       }
       purchasing=true;
       try {
-        const resultId=win.crypto?.randomUUID?.() || 'grove-'+Date.now()+'-'+(++serial)+'-'+Math.random();
+        const resultId=win.crypto?.randomUUID?.() || 'taketori-'+Date.now()+'-'+(++serial)+'-'+Math.random();
         let winPt;
         if (portal) {
           if (portal.__torenetGetCurrentBet()!==pricePt) portal.__torenetSetCurrentBet(pricePt);
@@ -87,7 +87,7 @@
     }
     function observe(refresh) {
       if (!portal) return;
-      win.__tartarusSyncBet=win.__moonlitSyncBet=()=>refresh(status());
+      win.__tartarusSyncBet=win.__taketoriSyncBet=win.__moonlitSyncBet=()=>refresh(status());
       // Existing portals notify only their older games. Never write to a pooled
       // iframe's parent from a poll or it could change another game's bet.
       let last='';

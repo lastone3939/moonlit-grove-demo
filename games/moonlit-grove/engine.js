@@ -1,13 +1,13 @@
-/* 月華の竹林 v7. All board indices are column * ROWS + row. */
+/* 竹取物語. All board indices are column * ROWS + row. */
 (function (root) {
   'use strict';
   const config = {
-    COLS:5, ROWS:6, STEP:500, MAX_BET:500000, START:1000000,
+    UPGRADE_STEPS:1, COLS:5, ROWS:6, STEP:500, MAX_BET:500000, START:1000000,
     BETS:[500,1000,5000,10000,50000,100000,500000],
     COINS:[1,2,5,10,20,25,50,100,250,500,1000,2500,5000],
     GRADES:['銅','銀','金','赤','プラチナ'], FLOORS:[1,2,5,10,20],
     MULTIPLIERS:[2,3,5,10,20],
-    STAGES:[[150,'BIG WIN','big'],[300,'MEGA WIN','mega'],[600,'SUPER WIN','super'],[1200,'月華 WIN','moon']],
+    STAGES:[[150,'BIG WIN','big'],[300,'MEGA WIN','mega'],[600,'SUPER WIN','super'],[1200,'月の都','moon']],
     STOP_MS:820, ABSORB_MS:240, HIT_MS:210, AIM_MS:340, SKILL_MS:1100,
     WAVE_MS:2600, SHORT_MS:500, NICE_MS:680,
     COUNT_MS:[2000,2240,2480,2760], REST_MS:200
@@ -63,9 +63,9 @@
   function valid(s) {
     if (!s || s.used || !Number.isFinite(s.value)) return false;
     if (s.kind==='coin') return s.value>0 && Math.round(s.value*100)/100===s.value;
+    if (s.kind==='collect') return s.value>=0 && Number.isSafeInteger(s.value*4);
     if (!Number.isSafeInteger(s.value)) return false;
     switch(s.kind) {
-      case 'collect': return s.value>=0;
       case 'multi': return config.MULTIPLIERS.includes(s.value);
       case 'upgrade': return s.value===1;
       case 'pay': return s.value>0;
@@ -77,7 +77,7 @@
   function resolveRound(open, fixed=[], pricePt=100, level=0) {
     if (open.length!==size || !Array.from(open).every(valid)) throw RangeError('盤面に不正な絵柄があります');
     if (new Set(fixed).size!==fixed.length || fixed.some(i=>!Number.isInteger(i) || open[i]?.kind!=='collect'))
-      throw RangeError('固定できるのは竹吸いだけです');
+      throw RangeError('固定できるのは月の器だけです');
     if (!Number.isInteger(level) || level<0 || level>4 || !Number.isSafeInteger(pricePt) || pricePt<1 ||
         open.some(s=>s.kind==='coin' && grade(s.value,pricePt)<level)) throw RangeError('昇格帯が不正です');
     const steps=[], reveals=[], locked=[];
@@ -87,7 +87,7 @@
     open=open.slice();
     let floor=startLevel;
     for (const [at,face] of open.entries()) {
-      if (face.kind==='upgrade') floor=Math.min(4,floor+1);
+      if (face.kind==='upgrade') floor=Math.min(4,floor+config.UPGRADE_STEPS);
       if (face.kind==='coin' && grade(face.value,pricePt)<floor)
         open[at]={...face,value:denomination(config.FLOORS[floor],pricePt)};
       const symbol=open[at];
@@ -114,15 +114,19 @@
         for (const move of step.moves) move.ms=Math.min(move.ms,Math.floor(config.WAVE_MS/step.moves.length));
       } else {
         if (kind==='snipe' && targets.some(i=>!Number.isInteger(i) || board[i]?.kind!=='coin' || board[i].used))
-          throw RangeError('月影の的が不正です');
-        if (kind==='upgrade') level=Math.min(4,level+1);
+          throw RangeError('星のしるべが不正です');
+        if (kind==='upgrade') level=Math.min(4,level+config.UPGRADE_STEPS);
         step.level=level;
         step.changes=[];
         for (const i of kind==='multi'?neighbors(at):board.keys()) {
           const s=board[i];
           if (kind==='multi' && !s.value) continue;
           if (!pays(s) || (s.kind!=='coin' && kind!=='multi') || (kind==='snipe' && !targets.includes(i))) continue;
-          const next=kind==='upgrade'?promote(s.value,pricePt):kind==='pay'?s.value+value:s.value*value;
+          // A new seal has already raised its remaining faces at their stops.
+          // The replay highlights them without charging the promotion twice.
+          const floorOnly=kind==='upgrade' && board[at].floorOnly;
+          if (floorOnly && i<at) continue;
+          const next=floorOnly?s.value:kind==='upgrade'?promote(s.value,pricePt):kind==='pay'?s.value+value:s.value*value;
           board[i]={...s,value:next};
           step.changes.push({at:i,symbol:board[i]});
         }

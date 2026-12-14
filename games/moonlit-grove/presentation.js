@@ -1,4 +1,4 @@
-/* 月華の竹林 | GamePresentation v1.1. Only confirmed results cross this boundary. */
+/* 竹取物語 | GamePresentation v1.1. Only confirmed results cross this boundary. */
 (() => {
   'use strict';
   const fault = (code,message)=>Object.assign(new Error(message),{code});
@@ -10,7 +10,7 @@
     const {resultId,game,winPt,pricePt}=input||{};
     if (!input || typeof input!=='object' || Array.isArray(input) ||
         typeof resultId!=='string' || !resultId.trim() || [...resultId].length>128 ||
-        game!=='moonlit_grove' || !Number.isSafeInteger(winPt) || winPt<0 || winPt>1e12 ||
+        !['taketori','moonlit_grove'].includes(game) || !Number.isSafeInteger(winPt) || winPt<0 || winPt>1e12 ||
         !Number.isSafeInteger(pricePt) || pricePt<1 || pricePt>1e12) {
       throw fault('INVALID_INPUT','確定結果の入力が不正です。');
     }
@@ -68,7 +68,7 @@
   });
   window.GamePresentation=api;
   // A standalone portal may wrap play() after ready. Keep legacy callers on that wrapper.
-  for (const key of ['JewelCatchPresentation','MoonlitGrovePresentation']) {
+  for (const key of ['TaketoriPresentation','JewelCatchPresentation','MoonlitGrovePresentation']) {
     Object.defineProperty(window,key,{configurable:true,get:()=>window.GamePresentation});
   }
   window.addEventListener('pagehide',e=>{ if (!e.persisted) api._detach(); });
