@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" width="720" height="260" role="img" aria-label="月華の竹林 MOONLIT GROVE">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fffde1"/><stop offset=".36" stop-color="#ffed9e"/>
+      <stop offset=".75" stop-color="#ffb73d"/><stop offset="1" stop-color="#fff1ad"/>
+    </linearGradient>
+    <radialGradient id="veil">
+      <stop stop-color="#041522"/><stop offset=".74" stop-color="#061c2e" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#031724" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="360" cy="143" rx="360" ry="118" fill="url(#veil)"/>
+  <path d="M162 8A110 110 0 1 0 253 180A102 102 0 0 1 162 8" fill="url(#gold)" stroke="#7a451a" stroke-width="3"/>
+  <path d="M80 78Q29 69 13 39Q59 39 80 78M78 78Q34 58 12 88Q45 94 78 78M92 59Q82 20 52 14Q51 48 92 59M579 74Q650 24 710 46Q639 49 579 74M626 54Q645 12 689 10Q677 39 626 54M614 60Q690 48 702 105Q668 73 614 60" fill="#69c993" stroke="#113d36" stroke-width="3"/>
+  <path d="M298 20Q300 43 323 45Q300 47 298 71Q296 47 273 45Q296 43 298 20M531 23Q532 38 547 39Q532 40 531 55Q530 40 515 39Q530 38 531 23" fill="#ffefac"/>
+  <g text-anchor="middle" fill="url(#gold)" stroke-linejoin="round" paint-order="stroke" font-weight="900">
+    <text x="360" y="168" font-size="118" font-family="Hiragino Mincho ProN,Yu Mincho,serif" stroke="#2a1313" stroke-width="10">月華<tspan font-size="73">の</tspan>竹林</text>
+    <text x="360" y="219" font-size="29" letter-spacing="9" font-family="Georgia,serif" stroke="#051b25" stroke-width="5">MOONLIT GROVE</text>
+  </g>
+  <path d="M64 208H144M568 208H656" stroke="url(#gold)" stroke-width="3"/>
+  <path d="M56 199L65 208L56 217L47 208ZM664 199L673 208L664 217L655 208Z" fill="url(#gold)"/>
+</svg>
