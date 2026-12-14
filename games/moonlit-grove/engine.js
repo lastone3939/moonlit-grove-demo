@@ -8,7 +8,9 @@
     GRADES:['銅','銀','金','赤','プラチナ'], FLOORS:[1,2,5,10,20],
     MULTIPLIERS:[2,3,5,10,20],
     STAGES:[[150,'BIG WIN','big'],[300,'MEGA WIN','mega'],[600,'SUPER WIN','super'],[1200,'月の都','moon']],
-    STOP_MS:820, ABSORB_MS:240, HIT_MS:210, AIM_MS:340, SKILL_MS:1100,
+    // Reveal/charge times are wall ms. Other step lengths are v8 score units,
+    // scaled together by sequence.gd (30/41, then divided by speed).
+    STOP_MS:600, ABSORB_MS:240, HIT_MS:210, AIM_MS:340, SKILL_MS:1100,
     WAVE_MS:2600, SHORT_MS:500, NICE_MS:680,
     COUNT_MS:[2000,2240,2480,2760], REST_MS:200
   };
@@ -50,9 +52,9 @@
   }
   // Called only for the face that has just stopped. The next beat stays fixed.
   function chargeMs({kind,value},pricePt) {
-    if (kind==='coin') return [0,0,0,460,610][grade(value,pricePt)];
-    if (kind==='collect') return 660;
-    if ((kind==='multi' || kind==='snipe') && value>=5) return value>=10?640:530;
+    if (kind==='coin') return [0,0,0,337,446][grade(value,pricePt)];
+    if (kind==='collect') return 483;
+    if ((kind==='multi' || kind==='snipe') && value>=5) return value>=10?468:388;
     return 0;
   }
   function promote(value,pricePt) {

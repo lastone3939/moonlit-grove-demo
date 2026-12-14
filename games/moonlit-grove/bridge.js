@@ -22,11 +22,12 @@
         return r;
       };
       const decode=async name=>decodeTaketoriFLAC(ctx,await (await asset(name)).arrayBuffer());
-      const [map,atlas,score]=await Promise.all([
+      const [map,atlas,drive,score]=await Promise.all([
         asset('atlas.json').then(r=>r.json()),decode('atlas.flac'),
+        decode('drive.flac').catch(e=>{console.warn(e);return null}),
         decode('forest.flac').catch(e=>{console.warn(e);return null})
       ]);
-      mix=createGroveMix(ctx,map,atlas,score);
+      mix=createGroveMix(ctx,map,atlas,score,drive);
       mix.mute(muted);
       if(firstGesture)mix.start(ctx.currentTime);
     }catch(e){console.error('音声を準備できませんでした',e)}
@@ -87,17 +88,17 @@
     // Never queue past impacts for the next iOS audio unlock.
     // AudioContext seconds, sampled before the Godot state change and at source scheduling.
     beginEvent(kind){event=kind;eventTime=ctx?.currentTime??0},
-    cue(key,rate,pan,gain){
+    cue(key,rate,pan,gain,speed=1,short=false){
       if(document.hidden||muted||ctx?.state!=='running'||!mix)return;
       // Also protect the first audible note after a muted or hidden stretch.
       if(key===lastStop)key='stop'+(Number(key.slice(4))===11?10:Number(key.slice(4))+1);
       if(key===lastBamboo)key='bamboo'+((Number(key.slice(6))+1)%3);
-      const audioStartTime=mix.play(key,rate,pan,gain);
+      const audioStartTime=mix.play(key,rate,pan,gain,ctx.currentTime,speed,short);
       if(audioStartTime===undefined)return;
       if(key.startsWith('stop'))lastStop=key;
       if(key.startsWith('bamboo'))lastBamboo=key;
       if(trace.length>=4096)trace.splice(0,512);
-      trace.push({event,eventTime,audioStartTime,id:key});
+      trace.push({event,eventTime,audioStartTime,id:key,speed});
     },
     cancel(){mix?.cancel()},
     action(name,n){
@@ -125,8 +126,9 @@
       p.resolve({ok:true,...p.payload,winPt:total,fallback:fallback||p.plan.fallback,presentationFingerprint:p.plan.presentationFingerprint});
       refresh();
     },
-    mark(kind,spin,phase,pt){
-      document.dispatchEvent(new CustomEvent('grove-event',{detail:{kind,spin,phase,pt}}));
+    mark(kind,spin,phase,pt,cell=-1){
+      if(kind==='skill'||kind==='close'||kind==='finish')mix?.special(kind==='skill');
+      document.dispatchEvent(new CustomEvent('grove-event',{detail:{kind,spin,phase,pt,cell}}));
     }
   };
 })();
