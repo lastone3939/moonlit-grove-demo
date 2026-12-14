@@ -344,3 +344,108 @@ h1{font-size:min(9vw,calc(var(--head)*.52))}
   background:var(--gilt);border:1px solid #692919;transform:translate(-50%,-50%) rotate(45deg)}
 .tally:before{left:0}.tally:after{left:100%}
 .highest .tally{box-shadow:0 0 0 1px #7931178f,0 1px 4px #713c0999}
+
+/* 紅扇の倍舞 · the fan is the origin of each ray, including at the rail. */
+#board.radiating .cell:not(.source,.linked){filter:brightness(.46) saturate(.65)}
+#board.radiating .source{z-index:4}
+#board.radiating .source:before{
+  inset:-15%;border:2px solid #fff8ac;background:none;
+  box-shadow:0 0 9px 3px #ff9a2b,inset 0 0 14px #ff452f;
+  animation:fanRing calc(.95s / var(--speed)) cubic-bezier(.23,.6,.36,1) both
+}
+#board.radiating .source:after{
+  inset:0;background:radial-gradient(#ffffcb 8%,#ff6120 58%,#981323 90%);
+  box-shadow:inset 0 0 0 2px #ffe385,0 0 12px 4px #ff692a
+}
+#board.radiating .source>.glyph{z-index:3;filter:drop-shadow(0 0 5px #ffcf59);animation:fanOpen calc(.68s / var(--speed)) ease-out both}
+.fan-wave{position:absolute;inset:0;pointer-events:none;z-index:2}
+.fan-wave:before,.fan-wave:after{
+  content:"";position:absolute;inset:-101%;border-radius:50%;
+  background:repeating-conic-gradient(from -3deg,#ffed9d00 0deg,#ffbd41b0 2deg,#ffed9d00 6deg 15deg);
+  mask-image:radial-gradient(transparent 19%,black 39%,transparent 70%);
+  animation:fanFlare calc(.93s / var(--speed)) ease-out both
+}
+.fan-wave:after{inset:-66%;background:radial-gradient(transparent 48%,#ff7d1d70 57%,#fff391bc 61%,transparent 67%);animation-delay:calc(.12s / var(--speed))}
+.fan-wave i{
+  position:absolute;left:50%;top:calc(50% - 2px);height:4px;width:var(--reach);
+  transform-origin:left center;transform:rotate(var(--angle));border-radius:50%;
+  background:linear-gradient(90deg,#ff552000 29%,#ffad21 45%,#fffbe5 85%);
+  box-shadow:0 0 5px #fff7a1,0 0 10px 3px #ff6d1a;
+  animation:fanRay calc(.88s / var(--speed)) cubic-bezier(.25,.55,.34,1) both
+}
+.fan-wave i:after{
+  content:"";position:absolute;top:50%;right:0;width:calc(var(--w)*.059);aspect-ratio:1;
+  transform:translate(50%,-50%) rotate(17deg);
+  background:#fffce4;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 38%)
+}
+#board.radiating .linked{filter:none;z-index:2}
+#board.radiating .linked:after{
+  inset:2%;background:radial-gradient(#ffe189,#a5451c 68%,#681d27);
+  box-shadow:inset 0 0 0 1.5px #ffdf75,inset 0 0 9px #ff952e,0 0 7px #ffb635
+}
+#board.radiating .linked:before{
+  content:attr(data-factor);inset:auto -1% 0 auto;z-index:3;
+  border-radius:10px 2px 8px 2px;background:linear-gradient(#cf3526,#8e0a19);
+  border:1px solid #ffe07b;box-shadow:0 1px 3px #3d0612;
+  color:#fff9d7;font:900 calc(var(--w)*.033)/1.1 system-ui;padding:0 4%;text-shadow:0 1px #52070d
+}
+#board.radiating .hit:after{background:radial-gradient(#fffed1,#ffad26 68%,#b4511b);box-shadow:inset 0 0 0 2px #fffabc,0 0 9px 2px #ff7719}
+#board.radiating .hit .glyph{animation:fanHit calc(.51s / var(--speed)) ease-out}
+@keyframes fanRay{0%{transform:rotate(var(--angle)) scaleX(.18);opacity:0}42%,60%{transform:rotate(var(--angle)) scaleX(.91);opacity:1}100%{transform:rotate(var(--angle)) scaleX(1);opacity:0}}
+@keyframes fanRing{0%{opacity:.6;transform:scale(.54)}46%{opacity:1}100%{transform:scale(2.5);opacity:0}}
+@keyframes fanFlare{0%{transform:scale(.19);opacity:0}43%{opacity:1}100%{transform:scale(1.22);opacity:0}}
+@keyframes fanOpen{0%{transform:scale(.86)}48%{transform:scale(1.25) rotate(-7deg);filter:brightness(1.5)}100%{transform:scale(1.08)}}
+@keyframes fanHit{0%{transform:scale(.72)}32%{transform:scale(1.18);filter:brightness(1.72) drop-shadow(0 0 4px #fff196)}75%{transform:scale(.96)}}
+@media(prefers-reduced-motion:reduce){#board.radiating .source:before{display:none}}
+
+/* Five identical split shutters. Timing depends only on column and speed. */
+.husk,.husk:before,.husk:after{position:absolute;inset:0;pointer-events:none}
+.husk{z-index:2;overflow:hidden;border-radius:10%}
+.husk:before,.husk:after{
+  content:"";background:
+   linear-gradient(180deg,#63381a 0%,#ffd786 3%,#95612f 6%,transparent 9% 92%,#65421d 96%,#f4cc78 99%),
+   repeating-linear-gradient(94deg,#ffffc312 0 1px,transparent 1px 6px),
+   linear-gradient(90deg,#50351b,#a9762e 9%,#ffe7a2 32%,#cd942f 46%,#ffde81 50%,#9b5d1d 53%,#e4b04e 73%,#8e571c 94%,#423021);
+  clip-path:polygon(0 0,56% 0,44% 42%,54% 52%,40% 100%,0 100%);
+  animation:splitBamboo calc(320ms / var(--speed)) cubic-bezier(.36,.01,.13,1) calc(var(--column)*105ms / var(--speed)) both;
+}
+.husk:after{clip-path:polygon(55% 0,100% 0,100% 100%,39% 100%,53% 52%,43% 42%);--travel:62%}
+@keyframes splitBamboo{0%{transform:translateX(0)}18%{filter:brightness(1.6)}100%{transform:translateX(var(--travel,-62%));opacity:0}}
+[data-floor="1"],[data-level="1"]{--metal:#bde5ff}
+[data-floor="2"],[data-level="2"]{--metal:#ffcf50}
+[data-floor="3"],[data-level="3"]{--metal:#ff6973}
+[data-floor="4"],[data-level="4"]{--metal:#84fff3}
+.cell.rolling:not([data-floor="0"]):after{border:2px solid var(--metal);box-shadow:inset 0 0 8px var(--metal)}
+#gradeFlash{position:fixed;inset:0;z-index:6;pointer-events:none;animation:dawn calc(.37s / var(--speed,1)) ease-out both;background:radial-gradient(#fffced42,#c2eeff9c 70%,#fff4c9)}
+@keyframes dawn{0%{opacity:.06}18%{opacity:.70}65%{opacity:.16}100%{opacity:0}}
+#promotion,#nice{
+  display:grid;justify-items:center;position:absolute;z-index:3;top:12%;left:4%;width:92%;
+  pointer-events:none;text-align:center;isolation:isolate;
+  color:#fff8cf;text-shadow:0 2px 2px #02101a,0 0 9px #00121c;
+  background:linear-gradient(90deg,transparent,#001e30f5 14% 86%,transparent);
+  padding:2.6% 0 3%;animation:callout calc(.17s / var(--speed)) ease-out;
+}
+#promotion.low,#nice.low{top:auto;bottom:9%}
+#promotion:before,#nice:before,#promotion:after,#nice:after{
+  content:"";position:absolute;left:0;width:100%;height:2px;top:0;
+  background:linear-gradient(90deg,transparent,var(--metal,#f9ba47) 22%,#ffffed,var(--metal,#f9ba47) 78%,transparent)
+}
+#promotion:after,#nice:after{top:auto;bottom:0}
+#promotion strong{font:900 calc(var(--w)*.122)/1.15 var(--serif);letter-spacing:.04em;color:var(--metal);text-shadow:0 3px 1px #001629,0 0 18px #569bc3}
+#promotion small{letter-spacing:.24em;font:bold calc(var(--w)*.047)/1.35 var(--serif)}
+#promotion small:before,#promotion small:after{content:"✦";margin:0 .65em;color:var(--metal)}
+#promotion span,#nice span{font:700 calc(var(--w)*.036)/1.52 system-ui;letter-spacing:.035em}
+#nice{background:linear-gradient(90deg,transparent,#03271ff5 11%,#095442f7 50%,#03271ff5 89%,transparent);animation:nicePop var(--nice-ms) ease-out both}
+#nice strong{
+  font:italic 900 calc(var(--w)*.165)/1.1 Georgia,serif;letter-spacing:.05em;padding:0 .13em;
+  background:linear-gradient(#fffde4 20%,#fff0a2 43%,#ffc147 52%,#ffed87 80%);
+  -webkit-text-fill-color:transparent;background-clip:text;-webkit-background-clip:text;
+  -webkit-text-stroke:.8px #fff3ab;text-shadow:none;filter:drop-shadow(0 3px 0 #995122) drop-shadow(0 0 8px #ffcd4766)
+}
+@keyframes nicePop{0%{opacity:.5;transform:scale(.66)}21%{opacity:1;transform:scale(1.06)}38%,78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-5%)}}
+#technique.brief{animation-duration:.11s}
+#board.brief .cell.marked,#board.brief .cell.hit{filter:brightness(1.24)}
+#board.brief .marked:after,#board.brief .hit:after{box-shadow:inset 0 0 0 2px var(--aura),inset 0 0 12px var(--aura)}
+@media(prefers-reduced-motion:reduce){.husk,#gradeFlash{display:none}}
+#stage:has(#technique.brief:not([hidden])) #nice{top:43%;bottom:auto;padding:1% 0}
+#stage:has(#technique.brief:not([hidden])) #nice strong{font-size:calc(var(--w)*.102)}

@@ -7,8 +7,8 @@
   const game='moonlit_grove';
   // [minimum %, maximum %, step %, probability in ten-thousandths]
   const bands=[
-    [0,0,1,10], [20,60,5,1930], [80,120,5,7460], [130,200,5,470],
-    [250,400,25,100], [500,1000,50,25], [1200,2000,100,5]
+    [0,0,1,100], [20,60,4,5415], [65,95,5,1900], [100,150,5,1470],
+    [160,300,10,755], [350,650,25,260], [700,1100,50,80], [1200,2000,100,20]
   ];
   function drawDemoWinPt(pricePt,random=Math.random) {
     let roll=random()*10000;

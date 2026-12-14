@@ -47,16 +47,17 @@
     const list=[];
     if (attempt<12) {
       const rich=ratio>=2;
-      if (rng()<(rich ? .55:.43)) {
+      if (rng()<(rich ? .77:.63)) {
         const pool=ratio>=10?MULTIPLIERS:ratio>=3?[2,2,3,5,10]:[2,2,2,3,5];
         list.push({kind:'multi',value:pick(pool,rng)});
+        if (rng()<(rich ? .37:.16)) list.push({kind:'multi',value:pick([2,2,3,5],rng)});
       }
       if (rng()<(rich ? .65:.52)) list.push({kind:'snipe',value:pick([2,3,4,5],rng)});
       if (rng()<(rich ? .48:.31)) list.push({kind:'pay',value:pick(rich?[1,2,5]:[1],rng)});
       shuffle(list,rng);
       // Promotion acts on standard faces before any PT additions or multipliers.
       if (level<4 && rng()<(rich ? .42:.22)) list.unshift({kind:'upgrade',value:1});
-      if (!respin && !list.length && attempt<9) list.push({kind:'snipe',value:2});
+      if (!respin && !list.length && attempt<8 && rng()<.55) list.push({kind:'snipe',value:2});
     }
     if (respin) list.push({kind:'collect',value:0});
     return list;
@@ -80,11 +81,16 @@
         for (const at of s.targets) weights[at]*=s.value;
         if (moonlit) weights[Math.max(...s.targets)]*=2;
       }
-      if (s.kind==='multi') for (const at of pool) weights[at]*=s.value;
+      if (s.kind==='multi') {
+        // K's carried stake and its copy are already in the baseline. Each
+        // adjacent fresh coin contributes once, even when later absorbed.
+        for (const at of G.neighbors(slots[i])) if (pool.includes(at)) weights[at]*=s.value;
+      }
       if (s.kind==='pay') { s.value=denom(s.value); moonlit=true; }
       open[slots[i]]=s;
     }
     const baseline=G.resolveRound(open,fixed,pricePt,level);
+    if (baseline.steps.some(s=>s.kind==='multi' && !s.changes.length)) return null;
     let rest=limit-baseline.total;
     if (rest<0) return null;
     if (remaining) rest=Math.floor(rest*(.12+.38*rng()));
@@ -92,8 +98,19 @@
     // Each additional face has a known final cost. K transfers new coins once.
     // Take random affordable steps up the ladder until the remainder is small.
     const live=pool.slice(), indices=Array(G.size).fill(0);
+    // The minimum after an upgrade was already charged in baseline.total.
+    // Start each ladder at the actual face so there is no double charge.
+    for (const at of pool) {
+      open[at]=baseline.open[at];
+      indices[at]=faces.indexOf(open[at].value);
+    }
+    // Alternate between evenly distributed, concentrated and amplified awards.
+    const shape=rng();
+    if (shape<.36) live.sort((a,b)=>weights[b]-weights[a]);
+    const concentrate=shape<.56 ? .84 : shape<.8 ? .32 : 0;
     while (rest && live.length) {
-      const pos=!remaining && attempt===12?0:Math.floor(rng()*live.length), at=live[pos];
+      const pos=(!remaining && attempt===12) || rng()<concentrate ? 0 : Math.floor(rng()*live.length);
+      const at=live[pos];
       const next=faces[++indices[at]];
       if (next===undefined) { live.splice(pos,1); continue; }
       const delta=(output(next)-output(open[at].value))*weights[at];
@@ -117,27 +134,39 @@
     if (!winPt) return G.resolveRound(shuffle(Array.from({length:G.size},(_,i)=>i%2?
       {kind:'upgrade',value:1}:{kind:'multi',value:pick(MULTIPLIERS,rng)}),rng),[],pricePt);
     const scale=winPt<G.size?100:1;
-    const unit=G.denomination(1,pricePt)*scale;
-    let rest=winPt*scale-G.size;
+    // For low awards, vary the copper pieces in PT. Reserve the
+    // exact cost of a local fan before distributing the unmultiplied change.
     const amounts=Array(G.size).fill(1);
-    // A low payout can be less than 30 base units. Retain as many ordinary
-    // faces as possible, then distribute the remaining PT in exact hundredths.
-    for (let i=0;i<G.size && rest>=unit-1;i++) {
-      amounts[i]=unit;
-      rest-=unit-1;
+    const slots=shuffle(amounts.map((_,i)=>i),rng);
+    let rest=winPt*scale-G.size;
+    const origin=slots[0], ring=G.neighbors(origin);
+    const factor=pick([2,2,3,5],rng);
+    const cost=(factor-1)*ring.length-1;
+    const fan=scale===1 && rest>=cost && rng()<.52;
+    if (fan) {
+      rest-=cost;
+      for (const at of ring) {
+        const add=Math.floor(rng()*rest/(factor*ring.length));
+        amounts[at]+=add;
+        rest-=add*factor;
+      }
     }
-    const tail=amounts.findIndex(n=>n<unit);
-    if (rest) {
-      const start=Math.max(0,tail);
-      const shares=allocateExact(rest,amounts.slice(start).map(()=>1+Math.floor(rng()*4)));
-      shares.forEach((n,i)=>{amounts[start+i]+=n;});
-    }
-    return G.resolveRound(shuffle(amounts.map(n=>coin(n/scale)),rng),[],pricePt);
+    const free=fan?slots.filter(i=>i!==origin && !ring.includes(i)):slots;
+    const shares=allocateExact(rest,free.map(()=>1+Math.floor(rng()**2*12)));
+    free.forEach((at,i)=>{amounts[at]+=shares[i];});
+    const open=amounts.map(n=>coin(n/scale));
+    if (fan) open[origin]={kind:'multi',value:factor};
+    return G.resolveRound(open,[],pricePt);
   }
   function build(input,rng) {
     const {pricePt,winPt}=input, ratio=winPt/pricePt;
-    const wanted=ratio>=8?(rng()<.8?3:2):ratio>=5?2+Number(rng()<.5):ratio>=1.5?1+Number(rng()<.45):
-      ratio>=.6 && rng()<.42?1:0;
+    // Near the 30-coin minimum, the regular ladder would force identical boards.
+    if (ratio<.35)
+      return [smallBoard(input,rng)];
+    const chains=ratio>=8?[0,1,2,2,3,3,3]:ratio>=5?[0,1,1,2,2,3]:
+      ratio>=2.25?[0,0,1,1,2,2,3]:ratio>=1.16?[0,0,1,1,2]:
+      ratio>=.59?[0,0,0,1,1]:[0];
+    const wanted=pick(chains,rng);
     // If a high floor or a multiplier leaves an indivisible remainder, keep the
     // respins by retrying with just K on the collecting rounds.
     function series(count,reserveChain=false) {
@@ -166,14 +195,13 @@
         !Number.isSafeInteger(pricePt) || pricePt<1 || pricePt>1e12) {
       throw RangeError('確定結果を確認してください。');
     }
-    // Keep the v5 board seed stable for replays. Only the presentation has changed.
-    const seed = hash(JSON.stringify(['grove-v5',resultId,winPt,pricePt]));
+    const seed = hash(JSON.stringify(['grove-v7',resultId,winPt,pricePt]));
     const rng = G.seeded(seed);
     const rounds=build({winPt,pricePt},rng);
     const total=rounds.at(-1).total;
     if (total!==winPt) throw Error('盤面の合計が確定PTと一致しません。');
     const digest=hash(JSON.stringify([seed,rounds.map(r=>r.open)]));
-    return {rounds,total,fallback:false,presentationFingerprint:'grove-v6-'+digest.toString(16).padStart(8,'0')};
+    return {rounds,total,fallback:false,presentationFingerprint:'grove-v7-'+digest.toString(16).padStart(8,'0')};
   }
   const planner = {plan,allocateExact,simple:input=>smallBoard(input,G.seeded(hash(input.resultId)))};
   if (node) module.exports=planner;

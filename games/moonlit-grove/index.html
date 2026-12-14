@@ -37,6 +37,8 @@
     <div id="board"></div>
     <div class="progress" aria-hidden="true"><i id="track"></i></div>
     <div id="technique" hidden aria-hidden="true"><strong id="skillName"></strong><b id="skillPower"></b></div>
+    <div id="promotion" role="status" hidden><small>天竹昇り</small><strong id="gradeName"></strong><span>ここからの最低グレード</span></div>
+    <div id="nice" role="status" hidden><strong lang="en">NICE</strong><span id="niceTotal"></span></div>
     <div class="sill" aria-hidden="true"></div>
     <div id="celebrate" hidden><div class="rays"></div><div class="crest"><svg viewBox="0 0 180 100">
       <path d="M90 91L7 40Q90 -24 173 40Z" fill="url(#red)" stroke="url(#gilt)" stroke-width="4"/>
@@ -75,11 +77,12 @@
   </section>
 </main>
 <canvas id="fireworks" aria-hidden="true"></canvas>
+<div id="gradeFlash" hidden aria-hidden="true"></div>
 <dialog id="panel" aria-labelledby="title">
   <div class="panelHead"><h2 id="title">遊び方</h2><button class="round" id="close" aria-label="閉じる"><svg><use href="#i-close"/></svg></button></div>
   <div id="contents"></div>
 </dialog>
 <script src="engine.js"></script><script src="planner.js"></script><script src="api.js"></script><script src="symbols.js"></script>
-<script src="sound.js"></script><script src="scene.js"></script><script src="bet.js"></script><script src="game.js"></script>
+<script src="tones.js"></script><script src="sound.js"></script><script src="scene.js"></script><script src="bet.js"></script><script src="game.js"></script>
 </body>
 </html>

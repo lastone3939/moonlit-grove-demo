@@ -1,4 +1,4 @@
-/* 月華の竹林 v6. All board indices are column * ROWS + row. */
+/* 月華の竹林 v7. All board indices are column * ROWS + row. */
 (function (root) {
   'use strict';
   const config = {
@@ -8,10 +8,22 @@
     GRADES:['銅','銀','金','赤','プラチナ'], FLOORS:[1,2,5,10,20],
     MULTIPLIERS:[2,3,5,10,20],
     STAGES:[[150,'BIG WIN','big'],[300,'MEGA WIN','mega'],[600,'SUPER WIN','super'],[1200,'月華 WIN','moon']],
-    STOP_MS:960, ABSORB_MS:240, HIT_MS:210, AIM_MS:340, SKILL_MS:1100,
+    STOP_MS:820, ABSORB_MS:240, HIT_MS:210, AIM_MS:340, SKILL_MS:1100,
+    WAVE_MS:2600, SHORT_MS:500, NICE_MS:680,
     COUNT_MS:[2000,2240,2480,2760], REST_MS:200
   };
   const size = config.COLS * config.ROWS;
+  // Clockwise from north, clipped in two dimensions before flattening.
+  const around=Array.from({length:size},(_,at)=>{
+    const x=Math.floor(at/config.ROWS), y=at%config.ROWS;
+    const ring=[];
+    for(const [dx,dy] of [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]]){
+      if(x+dx>=0 && x+dx<config.COLS && y+dy>=0 && y+dy<config.ROWS)
+        ring.push((x+dx)*config.ROWS+y+dy);
+    }
+    return Object.freeze(ring);
+  });
+  const neighbors=at=>around[at];
   function seeded(seed) {
     let state = seed >>> 0;
     return () => {
@@ -38,9 +50,9 @@
   }
   // Called only for the face that has just stopped. The next beat stays fixed.
   function chargeMs({kind,value},pricePt) {
-    if (kind==='coin') return [0,0,0,540,720][grade(value,pricePt)];
-    if (kind==='collect') return 780;
-    if ((kind==='multi' || kind==='snipe') && value>=5) return value>=10?760:620;
+    if (kind==='coin') return [0,0,0,460,610][grade(value,pricePt)];
+    if (kind==='collect') return 660;
+    if ((kind==='multi' || kind==='snipe') && value>=5) return value>=10?640:530;
     return 0;
   }
   function promote(value,pricePt) {
@@ -68,13 +80,22 @@
       throw RangeError('固定できるのは竹吸いだけです');
     if (!Number.isInteger(level) || level<0 || level>4 || !Number.isSafeInteger(pricePt) || pricePt<1 ||
         open.some(s=>s.kind==='coin' && grade(s.value,pricePt)<level)) throw RangeError('昇格帯が不正です');
-    const board=open.slice(), steps=[], reveals=[], locked=[];
+    const steps=[], reveals=[], locked=[];
     const startLevel=level;
-    for (const [at,symbol] of open.entries()) {
+    // The floor changes on the reveal, independently of the later all-coin skill.
+    // Never mutate the input or raise a face that stopped before the seal.
+    open=open.slice();
+    let floor=startLevel;
+    for (const [at,face] of open.entries()) {
+      if (face.kind==='upgrade') floor=Math.min(4,floor+1);
+      if (face.kind==='coin' && grade(face.value,pricePt)<floor)
+        open[at]={...face,value:denomination(config.FLOORS[floor],pricePt)};
+      const symbol=open[at];
       if (symbol.kind==='collect') locked.push(at);
       if (fixed.includes(at)) continue;
-      reveals.push({at,symbol,ms:config.STOP_MS});
+      reveals.push({at,symbol,level:floor,ms:config.STOP_MS});
     }
+    const board=open.slice();
     let moonlit=false;
     for (let at=0;at<size;at++) {
       const {kind,value,targets}=board[at];
@@ -90,13 +111,16 @@
           step.moves.push({from,symbol:s,count,ms:config.ABSORB_MS});
         }
         board[at]={kind,value:count};
+        for (const move of step.moves) move.ms=Math.min(move.ms,Math.floor(config.WAVE_MS/step.moves.length));
       } else {
         if (kind==='snipe' && targets.some(i=>!Number.isInteger(i) || board[i]?.kind!=='coin' || board[i].used))
           throw RangeError('月影の的が不正です');
         if (kind==='upgrade') level=Math.min(4,level+1);
         step.level=level;
         step.changes=[];
-        for (const [i,s] of board.entries()) {
+        for (const i of kind==='multi'?neighbors(at):board.keys()) {
+          const s=board[i];
+          if (kind==='multi' && !s.value) continue;
           if (!pays(s) || (s.kind!=='coin' && kind!=='multi') || (kind==='snipe' && !targets.includes(i))) continue;
           const next=kind==='upgrade'?promote(s.value,pricePt):kind==='pay'?s.value+value:s.value*value;
           board[i]={...s,value:next};
@@ -116,7 +140,7 @@
     const end=locked.length===size?'full':locked.length>fixed.length?'respin':'finish';
     return {open,fixed,reveals,steps,board,locked,total:sum(board),end,startLevel,level};
   }
-  const game={config,size,seeded,resolveRound,canBuy,maxBet,sum,grade,chargeMs,promote,denomination};
+  const game={config,size,neighbors,seeded,resolveRound,canBuy,maxBet,sum,grade,chargeMs,promote,denomination};
   if (typeof module!=='undefined' && module.exports) module.exports=game;
   else root.Grove=game;
 })(globalThis);
