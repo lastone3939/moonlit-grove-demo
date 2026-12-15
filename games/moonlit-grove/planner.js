@@ -4,8 +4,8 @@
   const node = typeof module === 'object' && module.exports;
   const G = node ? require('../engine.js') : root.Grove;
   const {MULTIPLIERS} = G.config;
-  // Parts per thousand. Quarter-PT opening faces for 500 PT. All amounts are binary-exact.
-  const LADDER=[.5,1,1.5,2,3,4,6,10,14,20,30,50,100,200,250,500,1000,2500,5000,10000,25000,50000];
+  // Integer thousandths of price, rounded up to whole PT before entering the board.
+  const LADDER=[1,2,3,4,6,8,10,14,20,30,50,100,200,250,500,1000,2500,5000,10000,25000,50000];
   function hash(text) {
     let h = 2166136261;
     for (let i=0; i<text.length; i++) h = Math.imul(h ^ text.charCodeAt(i),16777619);
@@ -52,13 +52,16 @@
       if (rng()<(rich ? .99:.95)) {
         const pool=ratio>=10?MULTIPLIERS:ratio>=3?[2,2,3,5,10]:[2,2,2,3,5];
         list.push({kind:'multi',value:pick(pool,rng)});
-        if (rng()<(rich ? .73:.49)) list.push({kind:'multi',value:pick([2,2,3,5],rng)});
+        if (rng()<(rich ? .74:.51)) list.push({kind:'multi',value:pick([2,2,3,5],rng)});
       }
-      if (rng()<(rich ? .91:.80)) list.push({kind:'snipe',value:pick([2,3,4,5],rng)});
-      if (rng()<(rich ? .63:.42)) list.push({kind:'pay',value:pick(rich?[1,2,5]:[1],rng)});
+      if (rng()<(rich ? .94:.85)) list.push({kind:'snipe',value:pick([2,3,4,5],rng)});
+      if (rng()<(rich ? .67:.52)) list.push({kind:'pay',value:pick(rich?[10,20,30]:[4,6,10],rng)});
       shuffle(list,rng);
       // Promotion acts on standard faces before any PT additions or multipliers.
       if (level<4 && rng()<(rich ? .57:.32)) list.unshift({kind:'upgrade',value:1,floorOnly:true});
+      // Both transformations come after the modifiers and before collection.
+      if (rng()<(rich ? .38:.28)) list.push({kind:'dragon',value:1});
+      if (rng()<(rich ? .42:.32)) list.push({kind:'shell',value:pick(rich?[10,20,30]:[5,8,10],rng)});
       if (!respin && !list.length && attempt<8 && rng()<.55) list.push({kind:'snipe',value:2});
     }
     if (respin) list.push({kind:'collect',value:0});
@@ -70,8 +73,8 @@
     const denom=n=>G.denomination(n,pricePt);
     const special=roles(rng,winPt/pricePt,remaining,level,attempt);
     const up=special.some(s=>s.kind==='upgrade');
-    const limit=ceiling(winPt,remaining,fixed.length,level || up ? denom(FLOORS[Math.min(4,level+(up?G.config.UPGRADE_STEPS:0))]) : Math.ceil(pricePt/500)/4);
-    const faces=[...new Set(LADDER.filter(n=>!level||n>=10*FLOORS[level]).map(n=>Math.ceil(n*pricePt/250)/4))];
+    const limit=ceiling(winPt,remaining,fixed.length,level || up ? denom(FLOORS[Math.min(4,level+(up?G.config.UPGRADE_STEPS:0))]) : Math.ceil(pricePt/1000));
+    const faces=[...new Set(LADDER.filter(n=>!level||n>=10*FLOORS[level]).map(n=>Math.ceil(n*pricePt/1000)))];
     const pool=shuffle(Array.from({length:G.size},(_,i)=>i).filter(i=>!fixed.includes(i)),rng);
     const slots=pool.splice(0,special.length).sort((a,b)=>a-b);
     const open=Array.from({length:G.size},(_,i)=>fixed.includes(i)?prior.board[i]:coin(faces[0]));
@@ -88,20 +91,24 @@
         // adjacent fresh coin contributes once, even when later absorbed.
         for (const at of G.neighbors(slots[i])) if (pool.includes(at)) weights[at]*=s.value;
       }
-      if (s.kind==='pay') { s.value=denom(s.value); moonlit=true; }
+      if (s.kind==='pay' || s.kind==='shell') s.value=Math.ceil(s.value*pricePt/1000);
+      if (s.kind==='pay') moonlit=true;
+      if (s.kind==='dragon' && pool.filter(at=>at%6===slots[i]%6).length<2) return null;
       open[slots[i]]=s;
     }
     const baseline=G.resolveRound(open,fixed,pricePt,level);
     if (baseline.steps.some(s=>s.kind==='multi' && !s.changes.length)) return null;
+    const mirror=baseline.steps.find(s=>s.kind==='dragon');
+    if (mirror) for (const at of mirror.sources) weights[at]*=2;
     let rest=limit-baseline.total;
     if (rest<0) return null;
-    if (remaining) rest=Math.floor(rest*(.08+.31*rng())*4)/4;
+    if (remaining) rest=Math.floor(rest*(.08+.27*rng()));
     
     // Each additional face has a known final cost. K transfers new coins once.
     // Take random affordable steps up the ladder until the remainder is small.
     // Keep the first two columns modest. Reserve late, unweighted cells
     // for exact change and large awards, even on a concentrated board.
-    const live=pool.filter(at=>at>=12), indices=Array(G.size).fill(0);
+    const live=pool.filter(at=>at>=12 || weights[at]>1), indices=Array(G.size).fill(0);
     // The minimum after an upgrade was already charged in baseline.total.
     // Start each ladder at the actual face so there is no double charge.
     for (const at of pool) {
@@ -111,14 +118,14 @@
     // Alternate between evenly distributed, concentrated and amplified awards.
     for (const at of pool) {
       if (at>=12 || level || open[at].value!==faces[0]) continue;
-      const top=at<6?3:6;
+      const top=at<6?1:3;
       const target=faces[Math.floor(rng()**1.5*top)] || faces[0];
       const delta=(target-open[at].value)*weights[at];
       if(delta>0 && delta<=rest){open[at]=coin(target);rest-=delta;}
     }
     const shape=rng();
-    if (shape<.36) live.sort((a,b)=>weights[b]-weights[a]);
-    const concentrate=shape<.56 ? .84 : shape<.8 ? .32 : 0;
+    if (shape<.95) live.sort((a,b)=>weights[b]-weights[a]);
+    const concentrate=shape<.69 ? .96 : shape<.95 ? .7 : .25;
     while (rest && live.length) {
       const pos=(!remaining && attempt===12) || rng()<concentrate ? 0 : Math.floor(rng()*live.length);
       const at=live[pos];
@@ -139,20 +146,24 @@
   }
 
   function smallBoard({winPt,pricePt},rng) {
-    // At zero no positive-valued face can exist. A seal-only spin has no
-    // eligible targets. Leave the seals in place and never display a zero coin.
-    if (!winPt) return G.resolveRound(shuffle(Array.from({length:G.size},(_,i)=>i%2?
-      {kind:'upgrade',value:1,floorOnly:true}:{kind:'multi',value:pick(MULTIPLIERS,rng)}),rng),[],pricePt);
-    const scale=winPt<64?100:1;
+    // Use decorative non-paying leaves for unfilled positions. Vary their
+    // artwork even at zero. Keep at least one leaf near the 30 PT boundary.
+    if (winPt<64) {
+      const n=winPt?Math.min(winPt,18+Math.floor(rng()*11)):0;
+      const parts=allocateExact(winPt-n,Array.from({length:n},()=>1+Math.floor(rng()*8)));
+      const open=Array.from({length:G.size},(_,i)=>i<n?coin(1+parts[i]):
+        {kind:'leaf',value:0,variant:Math.floor(rng()*3)});
+      return G.resolveRound(shuffle(open,rng),[],pricePt);
+    }
     // For low awards, vary the copper pieces in PT. Reserve the
     // exact cost of a local fan before distributing the unmultiplied change.
     const amounts=Array(G.size).fill(1);
     const slots=shuffle(amounts.map((_,i)=>i),rng);
-    let rest=winPt*scale-G.size;
+    let rest=winPt-G.size;
     const origin=slots[0], ring=G.neighbors(origin);
     const factor=pick([2,2,3,5],rng);
     const cost=(factor-1)*ring.length-1;
-    const fan=scale===1 && rest>=cost && rng()<.76;
+    const fan=rest>=cost && rng()<.76;
     if (fan) {
       rest-=cost;
       for (const at of ring) {
@@ -164,14 +175,14 @@
     const free=fan?slots.filter(i=>i!==origin && !ring.includes(i)):slots;
     const shares=allocateExact(rest,free.map(()=>1+Math.floor(rng()**2*12)));
     free.forEach((at,i)=>{amounts[at]+=shares[i];});
-    const open=amounts.map(n=>coin(n/scale));
+    const open=amounts.map(coin);
     if (fan) open[origin]={kind:'multi',value:factor};
     return G.resolveRound(open,[],pricePt);
   }
   function build(input,rng) {
     const {pricePt,winPt}=input, ratio=winPt/pricePt;
     // Near the 30-coin minimum, the regular ladder would force identical boards.
-    if (winPt<30 || ratio<.025)
+    if (winPt<64 || ratio<.025)
       return [smallBoard(input,rng)];
     const chains=ratio>=8?[1,2,2,3,3,3]:ratio>=5?[0,1,2,2,3,3]:
       ratio>=2.25?[0,1,1,2,2,3]:ratio>=1.16?[0,1,1,1,2,2]:

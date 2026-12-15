@@ -9,7 +9,7 @@
     MULTIPLIERS:[2,3,5,10,20],
     STAGES:[[150,'BIG WIN','big'],[300,'MEGA WIN','mega'],[600,'SUPER WIN','super'],[1200,'月の都','moon']],
     // Reveal/charge times are wall ms. Other step lengths are v8 score units,
-    // scaled together by sequence.gd (30/41, then divided by speed).
+    // scaled together by sequence.gd (30/41). Only ordinary rolls accelerate.
     STOP_MS:600, ABSORB_MS:240, HIT_MS:210, AIM_MS:340, SKILL_MS:1100,
     WAVE_MS:2600, SHORT_MS:500, NICE_MS:680,
     COUNT_MS:[2000,2240,2480,2760], REST_MS:200
@@ -43,8 +43,8 @@
     return Number.isSafeInteger(bet) && bet>0 && bet%config.STEP===0 && bet<=maxBet(balance);
   }
   const pays = s => !s.used && (s.kind==='coin' || s.kind==='collect');
-  // Sub-30 PT host results can contain hundredths. Add as integers.
-  const sum = board => board.reduce((n,s)=>n+(pays(s)?Math.round(s.value*100):0),0)/100;
+  // The ledger, including locked vessels, is denominated in whole PT.
+  const sum = board => board.reduce((n,s)=>n+(pays(s)?s.value:0),0);
   const denomination = (n,pricePt) => Math.ceil(n*pricePt/100);
   function grade(value,pricePt) {
     for(let g=4;g>0;g--) if (value*100>=config.FLOORS[g]*pricePt) return g;
@@ -63,10 +63,12 @@
     return denomination(config.FLOORS[g+1],pricePt);
   }
   function valid(s) {
-    if (!s || s.used || !Number.isFinite(s.value)) return false;
-    if (s.kind==='coin') return s.value>0 && Math.round(s.value*100)/100===s.value;
-    if (s.kind==='collect') return s.value>=0 && Number.isSafeInteger(s.value*4);
-    if (!Number.isSafeInteger(s.value)) return false;
+    if (!s || s.used || !Number.isSafeInteger(s.value)) return false;
+    if (s.kind==='coin') return s.value>0;
+    if (s.kind==='collect') return s.value>=0;
+    if (s.kind==='leaf') return s.value===0 && [0,1,2].includes(s.variant);
+    if (s.kind==='dragon') return s.value===1;
+    if (s.kind==='shell') return s.value>0;
     switch(s.kind) {
       case 'multi': return config.MULTIPLIERS.includes(s.value);
       case 'upgrade': return s.value===1;
@@ -101,9 +103,23 @@
     let moonlit=false;
     for (let at=0;at<size;at++) {
       const {kind,value,targets}=board[at];
-      if (kind==='coin' || fixed.includes(at)) continue;
+      if (kind==='coin' || kind==='leaf' || fixed.includes(at)) continue;
       const step={at,kind,value};
-      if (kind==='collect') {
+      if (kind==='dragon' || kind==='shell') {
+        // The row uses the current values but only the original coin positions.
+        // The shell counts printed seals, including itself and locked vessels.
+        const sources=[];
+        for (const [i,s] of open.entries()) {
+          if (kind==='dragon') {
+            if (s.kind==='coin' && i%config.ROWS===at%config.ROWS && !board[i].used) sources.push(i);
+          } else if (s.kind!=='leaf' && s.kind!=='coin') sources.push(i);
+        }
+        if (kind==='dragon' && sources.length<2) throw RangeError('写すコインが足りません');
+        step.sources=kind==='dragon'?[sources[0],sources.at(-1)]:sources;
+        const prize=kind==='dragon'?step.sources.reduce((n,i)=>n+board[i].value,0):sources.length*value;
+        board[at]={kind:'coin',value:prize};
+        step.changes=[{at,symbol:board[at]}];
+      } else if (kind==='collect') {
         step.moves=[];
         let count=value;
         for (const [from,s] of board.entries()) {

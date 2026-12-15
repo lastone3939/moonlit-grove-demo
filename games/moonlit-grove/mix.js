@@ -41,7 +41,7 @@
       const [depth,hold]=key==='buy'?[.53,.75]:key==='multi'?[.23,1.05]:key==='fanLift'?[.49,.94]:
         key.startsWith('win')?[.3,1.55]:key==='build'?[.35,1.29]:
         key.startsWith('seal')?[.38,.42]:key.startsWith('bamboo')?[.53,.45]:key.startsWith('stop')?[.79,.125]:
-        ['nice','rise','upgrade','card','collect','snipe','pay','echo','resolve','bank'].includes(key)?[.54,.55]:
+        ['nice','rise','upgrade','card','collect','snipe','pay','dragon','shell','echo','resolve','bank'].includes(key)?[.54,.55]:
         /^(hit|count|absorb|wheel|land)/.test(key)?[.67,.14]:[.84,.1];
       ducks=ducks.filter(x=>x.until>at);ducks.push({depth,until:at+hold/speed});
       const g=bg.gain;
