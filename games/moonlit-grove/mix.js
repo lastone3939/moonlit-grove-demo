@@ -40,7 +40,7 @@
     function duck(key,at,speed){
       const [depth,hold]=key==='buy'?[.53,.75]:key==='multi'?[.23,1.05]:key==='fanLift'?[.49,.94]:
         key.startsWith('win')?[.3,1.55]:key==='build'?[.35,1.29]:
-        key.startsWith('bamboo')?[.53,.45]:key.startsWith('stop')?[.79,.125]:
+        key.startsWith('seal')?[.38,.42]:key.startsWith('bamboo')?[.53,.45]:key.startsWith('stop')?[.79,.125]:
         ['nice','rise','upgrade','card','collect','snipe','pay','echo','resolve','bank'].includes(key)?[.54,.55]:
         /^(hit|count|absorb|wheel|land)/.test(key)?[.67,.14]:[.84,.1];
       ducks=ducks.filter(x=>x.until>at);ducks.push({depth,until:at+hold/speed});
@@ -50,13 +50,12 @@
       for(const t of [...new Set(ducks.map(x=>x.until))].sort((a,b)=>a-b))
         g.setTargetAtTime(Math.min(1,...ducks.filter(x=>x.until>t).map(x=>x.depth)),t,.172);
     }
-    function play(key,rate,pan,volume,at=ctx.currentTime,speed=1,short=false){
+    function play(key,rate,pan,volume,at=ctx.currentTime,speed=1){
       if(!cache[key]||muted||rate!==1)return;
       const src=ctx.createBufferSource(),v=ctx.createGain();
       src.buffer=cache[key];v.gain.value=volume;
       // The Web Audio default rate is 1. Speed changes only release time.
-      const brief=short && ['multi','echo','pay','snipe','upgrade','collect'].includes(key);
-      const length=Math.min(src.buffer.duration,brief ? .342 : Infinity);
+      const length=src.buffer.duration;
       const gate=Math.min(length,Math.max(.076,length/speed));
       if(gate<src.buffer.duration){
         v.gain.setValueAtTime(volume,at+gate*.68);

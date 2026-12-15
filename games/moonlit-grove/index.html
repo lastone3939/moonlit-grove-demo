@@ -31,7 +31,7 @@ main[hidden]{display:none}img{width:min(65vw,320px)}progress{width:100%;height:6
  }
  try{
    if(!window.GroveBridge || !window.GrovePlanner || !window.GroveAPI)throw Error('bridge');
-   const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1283904,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+   const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1289520,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
    const missing=Engine.getMissingFeatures({threads:false});
    if(missing.length)throw Error(missing.join(', '));
    const game=new Engine({...cfg,canvas:document.getElementById('canvas')});

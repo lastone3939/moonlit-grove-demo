@@ -56,7 +56,7 @@
     for(const round of plan.rounds)for(const r of round.reveals)r.charge=Grove.chargeMs(r.symbol,payload.pricePt);
     if(ctx)mix?.start(ctx.currentTime);
     lastTime=0;
-    assist.setAttribute('aria-label','スキップ');
+    assist.setAttribute('aria-label','次の宝・K・秘技までスキップ');
     const ticket=++serial;
     refresh();
     commands.push({cmd:'play',ticket,...payload,...plan});
@@ -88,17 +88,17 @@
     // Never queue past impacts for the next iOS audio unlock.
     // AudioContext seconds, sampled before the Godot state change and at source scheduling.
     beginEvent(kind){event=kind;eventTime=ctx?.currentTime??0},
-    cue(key,rate,pan,gain,speed=1,short=false){
+    cue(key,rate,pan,gain,speed=1,effectiveSpeed=speed){
       if(document.hidden||muted||ctx?.state!=='running'||!mix)return;
       // Also protect the first audible note after a muted or hidden stretch.
       if(key===lastStop)key='stop'+(Number(key.slice(4))===11?10:Number(key.slice(4))+1);
       if(key===lastBamboo)key='bamboo'+((Number(key.slice(6))+1)%3);
-      const audioStartTime=mix.play(key,rate,pan,gain,ctx.currentTime,speed,short);
+      const audioStartTime=mix.play(key,rate,pan,gain,ctx.currentTime,effectiveSpeed);
       if(audioStartTime===undefined)return;
       if(key.startsWith('stop'))lastStop=key;
       if(key.startsWith('bamboo'))lastBamboo=key;
       if(trace.length>=4096)trace.splice(0,512);
-      trace.push({event,eventTime,audioStartTime,id:key,speed});
+      trace.push({event,eventTime,audioStartTime,id:key,speed,effectiveSpeed});
     },
     cancel(){mix?.cancel()},
     action(name,n){
